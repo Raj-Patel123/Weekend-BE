@@ -1,13 +1,226 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Get a free hosted Postgres database in seconds: `npx create-db`
-
 generator client {
-  provider = "prisma-client"
-  output   = "../generated/prisma"
+  provider = "prisma-client-js"
 }
 
 datasource db {
   provider = "postgresql"
+}
+
+enum UserRole {
+  GUEST
+  HOST
+  ADMIN
+}
+
+enum HostApplicationStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model User {
+  id               String            @id @default(uuid())
+  firebaseUid      String            @unique
+  name             String?
+  email            String            @unique
+  role             UserRole          @default(GUEST)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+
+  places           Place[]
+  hostApplications HostApplication[]
+}
+
+model Place {
+  id            String   @id @default(uuid())
+  name          String
+  description   String?
+  imageUrl      String
+  imagePublicId String
+
+  countryId     BigInt
+  createdById   String
+
+  country       Country  @relation(fields: [countryId], references: [id])
+  createdBy     User     @relation(fields: [createdById], references: [id])
+
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([countryId])
+  @@index([createdById])
+}
+
+model Region {
+  id               BigInt            @id @default(autoincrement())
+  name             String            @db.VarChar(100)
+  translations     String?           @db.Text
+  createdAt        DateTime?         @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
+  flag             Int               @default(1) @db.SmallInt
+  wikiDataId       String?           @map("wikiDataId") @db.VarChar(255)
+  subregions       Subregion[]
+  countries        Country[]
+  hostApplications HostApplication[]
+
+  @@map("regions")
+}
+
+model Subregion {
+  id               BigInt            @id @default(autoincrement())
+  name             String            @db.VarChar(100)
+  translations     String?           @db.Text
+  regionId         BigInt            @map("region_id")
+  createdAt        DateTime?         @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
+  flag             Int               @default(1) @db.SmallInt
+  wikiDataId       String?           @map("wikiDataId") @db.VarChar(255)
+
+  region           Region            @relation(fields: [regionId], references: [id])
+  countries        Country[]
+  hostApplications HostApplication[]
+
+  @@index([regionId], map: "subregions_region_id_idx")
+  @@map("subregions")
+}
+
+model Country {
+  id                 BigInt            @id @default(autoincrement())
+  name               String            @db.VarChar(100)
+  iso3               String?           @db.Char(3)
+  numericCode        String?           @map("numeric_code") @db.Char(3)
+  iso2               String?           @db.Char(2)
+  phonecode          String?           @db.VarChar(255)
+  capital            String?           @db.VarChar(255)
+  currency           String?           @db.VarChar(255)
+  currencyName       String?           @map("currency_name") @db.VarChar(255)
+  currencySymbol     String?           @map("currency_symbol") @db.VarChar(255)
+  tld                String?           @db.VarChar(255)
+  native             String?           @db.VarChar(255)
+  population         BigInt?
+  gdp                BigInt?
+  region             String?           @db.VarChar(255)
+  regionId           BigInt?           @map("region_id")
+  subregion          String?           @db.VarChar(255)
+  subregionId        BigInt?           @map("subregion_id")
+  nationality        String?           @db.VarChar(255)
+  areaSqKm           Float?            @map("area_sq_km")
+  postalCodeFormat   String?           @map("postal_code_format") @db.VarChar(255)
+  postalCodeRegex    String?           @map("postal_code_regex") @db.VarChar(255)
+  timezones          String?           @db.Text
+  translations       String?           @db.Text
+  latitude           Decimal?          @db.Decimal(10, 8)
+  longitude          Decimal?          @db.Decimal(11, 8)
+  emoji              String?           @db.VarChar(191)
+  emojiU             String?           @db.VarChar(191)
+  createdAt          DateTime?         @map("created_at") @db.Timestamp(6)
+  updatedAt          DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
+  flag               Int               @default(1) @db.SmallInt
+  wikiDataId         String?           @map("wikiDataId") @db.VarChar(255)
+
+  regionRelation     Region?           @relation(fields: [regionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subregionRelation  Subregion?        @relation(fields: [subregionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  places             Place[]
+  states             State[]
+  counties           County[]
+  hostApplications   HostApplication[]
+
+  @@index([regionId])
+  @@index([subregionId])
+  @@map("countries")
+}
+
+model State {
+  id               BigInt            @id @default(autoincrement())
+  name             String            @db.VarChar(255)
+  countryId        BigInt            @map("country_id")
+  countryCode      String            @map("country_code") @db.Char(2)
+  fipsCode         String?           @map("fips_code") @db.VarChar(255)
+  iso2             String?           @db.VarChar(255)
+  iso3166_2        String?           @db.VarChar(255)
+  type             String?           @db.VarChar(255)
+  typeLocal        String?           @map("type_local") @db.VarChar(255)
+  level            Int?
+  parentId         BigInt?           @map("parent_id")
+  native           String?           @db.VarChar(255)
+  latitude         Decimal?          @db.Decimal(10, 8)
+  longitude        Decimal?          @db.Decimal(11, 8)
+  timezone         String?           @db.VarChar(255)
+  translations     String?           @db.Text
+  createdAt        DateTime?         @map("created_at") @db.Timestamp(6)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
+  flag             Int               @default(1) @db.SmallInt
+  wikiDataId       String?           @map("wikiDataId") @db.VarChar(255)
+  population       String?           @db.VarChar(255)
+
+  country          Country           @relation(fields: [countryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  counties         County[]
+  hostApplications HostApplication[]
+
+  @@index([countryId], map: "states_country_id_idx")
+  @@map("states")
+}
+
+model County {
+  id               BigInt            @id @default(autoincrement())
+  name             String            @db.VarChar(255)
+  stateId          BigInt?           @map("state_id")
+  stateCode        String?           @map("state_code") @db.VarChar(255)
+  countryId        BigInt            @map("country_id")
+  countryCode      String            @map("country_code") @db.Char(2)
+  type             String?           @db.VarChar(255)
+  typeLocal        String?           @map("type_local") @db.VarChar(255)
+  level            Int?
+  parentId         BigInt?           @map("parent_id")
+  latitude         Decimal           @db.Decimal(10, 8)
+  longitude        Decimal           @db.Decimal(11, 8)
+  native           String?           @db.VarChar(255)
+  population       BigInt?
+  timezone         String?           @db.VarChar(255)
+  translations     String?           @db.Text
+  createdAt        DateTime          @default(now()) @map("created_at") @db.Timestamp(6)
+  updatedAt        DateTime          @default(now()) @updatedAt @map("updated_at") @db.Timestamp(6)
+  flag             Int               @default(1) @db.SmallInt
+  wikiDataId       String?           @map("wikiDataId") @db.VarChar(255)
+
+  country          Country           @relation(fields: [countryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  state            State?            @relation(fields: [stateId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  hostApplications HostApplication[]
+
+  @@index([countryId], map: "counties_country_id_idx")
+  @@index([stateId], map: "counties_state_id_idx")
+  @@index([parentId], map: "counties_parent_id_idx")
+  @@map("counties")
+}
+
+model HostApplication {
+  id                       String                @id @default(uuid())
+  userId                   String
+  fullLegalName            String
+  dateOfBirth              DateTime              @db.Date
+  regionId                 BigInt
+  subregionId              BigInt
+  countryId                BigInt
+  stateId                  BigInt
+  countyId                 BigInt
+  phoneNumber              String
+  hostingPurpose           String                @db.Text
+  relationshipWithProperty String                @db.VarChar(255)
+  status                   HostApplicationStatus @default(PENDING)
+  rejectionReason          String?               @db.Text
+  reviewedById             String?
+
+  user                     User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  region                   Region                @relation(fields: [regionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subregion                Subregion             @relation(fields: [subregionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  country                  Country               @relation(fields: [countryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  state                    State                 @relation(fields: [stateId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  county                   County                @relation(fields: [countyId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+
+  createdAt                DateTime              @default(now())
+  updatedAt                DateTime              @updatedAt
+
+  @@index([userId])
+  @@index([status])
+  @@map("host_applications")
 }
