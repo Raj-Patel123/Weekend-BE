@@ -6,8 +6,11 @@ const countryRepository = require("../countries/country.repository");
 const stateRepository = require("../states/state.repository");
 const countyRepository = require("../counties/county.repository");
 
-const parsePositiveInteger = (value, fieldName) => {
+const parsePositiveInteger = (value, fieldName, { required = true } = {}) => {
   if (value === undefined || value === null || value === "") {
+    if (!required) {
+      return null;
+    }
     const error = new Error(`${fieldName} is required`);
     error.statusCode = 400;
     throw error;
@@ -31,8 +34,15 @@ const formatApplication = (app) => {
     regionId: Number(app.regionId),
     subregionId: Number(app.subregionId),
     countryId: Number(app.countryId),
-    stateId: Number(app.stateId),
-    countyId: Number(app.countyId),
+    stateId:
+      app.stateId !== null && app.stateId !== undefined
+        ? Number(app.stateId)
+        : null,
+    countyId:
+      app.countyId !== null && app.countyId !== undefined
+        ? Number(app.countyId)
+        : null,
+    user: app.user ? userService.formatUser(app.user) : undefined,
     region: app.region
       ? { id: Number(app.region.id), name: app.region.name }
       : undefined,
@@ -53,14 +63,14 @@ const formatApplication = (app) => {
           name: app.state.name,
           iso2: app.state.iso2,
         }
-      : undefined,
+      : null,
     county: app.county
       ? {
           id: Number(app.county.id),
           name: app.county.name,
           type: app.county.type,
         }
-      : undefined,
+      : null,
   };
 };
 
@@ -193,24 +203,30 @@ const applyToBecomeHost = async ({
 
   const resolvedStateId = parsePositiveInteger(
     stateId || state_id || state,
-    "State ID"
+    "State ID",
+    { required: false }
   );
-  const stateRecord = await stateRepository.findById(resolvedStateId);
-  if (!stateRecord) {
-    const error = new Error("Selected state not found");
-    error.statusCode = 404;
-    throw error;
+  if (resolvedStateId !== null) {
+    const stateRecord = await stateRepository.findById(resolvedStateId);
+    if (!stateRecord) {
+      const error = new Error("Selected state not found");
+      error.statusCode = 404;
+      throw error;
+    }
   }
 
   const resolvedCountyId = parsePositiveInteger(
     countyId || county_id || county,
-    "County ID"
+    "County ID",
+    { required: false }
   );
-  const countyRecord = await countyRepository.findById(resolvedCountyId);
-  if (!countyRecord) {
-    const error = new Error("Selected county not found");
-    error.statusCode = 404;
-    throw error;
+  if (resolvedCountyId !== null) {
+    const countyRecord = await countyRepository.findById(resolvedCountyId);
+    if (!countyRecord) {
+      const error = new Error("Selected county not found");
+      error.statusCode = 404;
+      throw error;
+    }
   }
 
   const resolvedPhone = (phoneNumber || phone_number || phone || "").trim();
@@ -245,8 +261,8 @@ const applyToBecomeHost = async ({
     regionId: BigInt(resolvedRegionId),
     subregionId: BigInt(resolvedSubregionId),
     countryId: BigInt(resolvedCountryId),
-    stateId: BigInt(resolvedStateId),
-    countyId: BigInt(resolvedCountyId),
+    stateId: resolvedStateId !== null ? BigInt(resolvedStateId) : null,
+    countyId: resolvedCountyId !== null ? BigInt(resolvedCountyId) : null,
     phoneNumber: resolvedPhone,
     hostingPurpose: resolvedPurpose,
     relationshipWithProperty: resolvedRelationship,

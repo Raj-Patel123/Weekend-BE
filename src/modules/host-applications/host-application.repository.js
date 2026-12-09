@@ -7,6 +7,7 @@ const applicationInclude = {
       name: true,
       email: true,
       role: true,
+      isHostActive: true,
     },
   },
   region: {

@@ -9,13 +9,25 @@ const authorize = (...allowedRoles) => {
 
     const userRole = req.user.role;
 
-    // Check direct role match
-    if (allowedRoles.includes(userRole)) {
-      return next();
-    }
+    if (userRole === "HOST") {
+      if (req.user.isHostActive) {
+        if (allowedRoles.includes("HOST") || allowedRoles.includes("GUEST")) {
+          return next();
+        }
+      } else {
+        // Inactive HOST still retains GUEST access, but cannot access HOST-only routes
+        if (allowedRoles.includes("GUEST")) {
+          return next();
+        }
 
-    // HOST users can access GUEST operations (both panels)
-    if (userRole === "HOST" && allowedRoles.includes("GUEST")) {
+        if (allowedRoles.includes("HOST")) {
+          return res.status(403).json({
+            success: false,
+            message: "Your Host authorization is currently inactive",
+          });
+        }
+      }
+    } else if (allowedRoles.includes(userRole)) {
       return next();
     }
 

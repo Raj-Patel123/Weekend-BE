@@ -24,6 +24,7 @@ model User {
   name             String?
   email            String            @unique
   role             UserRole          @default(GUEST)
+  isHostActive     Boolean           @default(false)
   createdAt        DateTime          @default(now())
   updatedAt        DateTime          @updatedAt
 
@@ -201,8 +202,8 @@ model HostApplication {
   regionId                 BigInt
   subregionId              BigInt
   countryId                BigInt
-  stateId                  BigInt
-  countyId                 BigInt
+  stateId                  BigInt?
+  countyId                 BigInt?
   phoneNumber              String
   hostingPurpose           String                @db.Text
   relationshipWithProperty String                @db.VarChar(255)
@@ -214,8 +215,8 @@ model HostApplication {
   region                   Region                @relation(fields: [regionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   subregion                Subregion             @relation(fields: [subregionId], references: [id], onDelete: NoAction, onUpdate: NoAction)
   country                  Country               @relation(fields: [countryId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  state                    State                 @relation(fields: [stateId], references: [id], onDelete: NoAction, onUpdate: NoAction)
-  county                   County                @relation(fields: [countyId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  state                    State?                @relation(fields: [stateId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  county                   County?               @relation(fields: [countyId], references: [id], onDelete: NoAction, onUpdate: NoAction)
 
   createdAt                DateTime              @default(now())
   updatedAt                DateTime              @updatedAt

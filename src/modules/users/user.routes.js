@@ -1,14 +1,17 @@
 const express = require("express");
 const authenticate = require("../../middlewares/auth.middleware");
-const { sendItemResponse } = require("../../utils/response");
+const authorize = require("../../middlewares/role.middleware");
+const userController = require("./user.controller");
 
 const router = express.Router();
 
-router.get("/me", authenticate, (req, res) => {
-  sendItemResponse(res, {
-    message: "User fetched successfully",
-    data: req.user,
-  });
-});
+router.get("/me", authenticate, userController.getMe);
+
+router.patch(
+  "/:id/host-status",
+  authenticate,
+  authorize("ADMIN"),
+  userController.updateHostStatus
+);
 
 module.exports = router;

@@ -9,6 +9,7 @@ const subregionRoutes = require("./modules/subregions/subregion.routes");
 const stateRoutes = require("./modules/states/state.routes");
 const countyRoutes = require("./modules/counties/county.routes");
 const hostApplicationRoutes = require("./modules/host-applications/host-application.routes");
+const userRoutes = require("./modules/users/user.routes");
 const { sendResponse } = require("./utils/response");
 
 BigInt.prototype.toJSON = function () {
@@ -36,5 +37,6 @@ app.use("/api/subregions", subregionRoutes);
 app.use("/api/states", stateRoutes);
 app.use("/api/counties", countyRoutes);
 app.use("/api/host-applications", hostApplicationRoutes);
+app.use("/api/users", userRoutes);
 
 module.exports = app;

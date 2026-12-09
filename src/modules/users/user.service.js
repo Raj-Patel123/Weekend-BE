@@ -5,7 +5,9 @@ const formatUser = (user) => {
 
   const availableRoles =
     user.role === "HOST"
-      ? ["GUEST", "HOST"]
+      ? user.isHostActive
+        ? ["GUEST", "HOST"]
+        : ["GUEST"]
       : user.role === "ADMIN"
       ? ["ADMIN"]
       : ["GUEST"];
@@ -45,11 +47,39 @@ const updateUserRole = async (id, role) => {
   return formatUser(user);
 };
 
+const updateHostStatus = async (id, isHostActive) => {
+  if (typeof isHostActive !== "boolean") {
+    const error = new Error("isHostActive must be a boolean (true or false)");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const existingUser = await userRepository.findById(id);
+
+  if (!existingUser) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (existingUser.role !== "HOST") {
+    const error = new Error(
+      "Only users with HOST role can have their host authorization activated or deactivated"
+    );
+    error.statusCode = 400;
+    throw error;
+  }
+
+  const updatedUser = await userRepository.updateHostStatus(id, isHostActive);
+  return formatUser(updatedUser);
+};
+
 module.exports = {
   getUserByFirebaseUid,
   getUserByEmail,
   getUserById,
   createUser,
   updateUserRole,
+  updateHostStatus,
   formatUser,
 };

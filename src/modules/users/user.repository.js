@@ -46,6 +46,18 @@ const updateRole = async (id, role) => {
     },
     data: {
       role,
+      isHostActive: role === "HOST",
+    },
+  });
+};
+
+const updateHostStatus = async (id, isHostActive) => {
+  return prisma.user.update({
+    where: {
+      id,
+    },
+    data: {
+      isHostActive,
     },
   });
 };
@@ -57,4 +69,5 @@ module.exports = {
   createUser,
   updateUser,
   updateRole,
+  updateHostStatus,
 };
